@@ -16,7 +16,7 @@ import java.util.concurrent.*;
 public final class TaskBroker {
     static FileOutputStream guard;
     static java.nio.channels.FileLock guardLock;
-    static final File ROOT = new File("/data/user/0/org.agentos.assistant/files/runtime"),
+    static final File ROOT = new File("/data/local/agentos/runtime"),
             TASKS = new File(ROOT, "tasks");
 
     static void retirePanelCapabilities() {
@@ -244,9 +244,11 @@ public final class TaskBroker {
         guard = new FileOutputStream(new File(ROOT, "broker.lock"));
         guardLock = guard.getChannel().tryLock();
         if (guardLock == null) return;
-        command("/system/bin/chown", "system:system", ROOT.getParent());
-        command("/system/bin/chown", "-R", "system:system", ROOT.getPath());
-        command("/system/bin/restorecon", "-R", ROOT.getPath());
+        if (Process.myUid() == Process.ROOT_UID) {
+            command("/system/bin/chown", "system:system", ROOT.getParent());
+            command("/system/bin/chown", "-R", "system:system", ROOT.getPath());
+            command("/system/bin/restorecon", "-R", ROOT.getPath());
+        }
         write(new File(ROOT, "broker.pid"), Integer.toString(Process.myPid()));
         recoverInterrupted();
         retirePanelCapabilities();
